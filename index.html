@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼豆图片像素化生成器 - 带珠子计数</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .control-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .controls {
+            margin-top: 25px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            margin: 10px 0;
+        }
+        
+        .value-display {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .preview-area {
+            text-align: center;
+        }
+        
+        .canvas-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        canvas {
+            max-width: 100%;
+            max-height: 400px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+        }
+        
+        .color-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 10px;
+            max-height: 100px;
+            overflow-y: auto;
+            padding: 5px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .color-box {
+            width: 25px;
+            height: 25px;
+            border-radius: 3px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.2s;
+        }
+        
+        .color-box:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        
+        .color-box.selected {
+            border-color: #333;
+            box-shadow: 0 0 0 1px #fff;
+        }
+        
+        .color-index-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #333;
+            color: white;
+            font-size: 10px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .export-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .bead-report-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+        
+        .bead-report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .bead-count {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .bead-list {
+            list-style: none;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .bead-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            transition: all 0.2s;
+        }
+        
+        .bead-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .bead-item.hidden {
+            opacity: 0.5;
+            background: #f8f9fa;
+        }
+        
+        .bead-color {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            border: 2px solid #dee2e6;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .bead-info {
+            flex-grow: 1;
+        }
+        
+        .bead-code {
+            font-weight: bold;
+            color: #495057;
+            font-size: 1.1em;
+        }
+        
+        .bead-count-number {
+            color: #6c757d;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: right;
+        }
+        
+        .bead-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .toggle-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+        
+        .toggle-btn.active {
+            background: #28a745;
+        }
+        
+        .toggle-btn.inactive {
+            background: #dc3545;
+        }
+        
+        .export-report-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+            margin-top: 20px;
+        }
+        
+        .color-info-panel {
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            overflow: hidden;
+        }
+        
+        .color-info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+        }
+        
+        .color-info-header:hover {
+            background: #e9ecef;
+        }
+        
+        .color-info-title {
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .toggle-icon {
+            transition: transform 0.3s;
+        }
+        
+        .color-info-table-container {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .color-info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .color-info-table th {
+            background: #f1f3f5;
+            padding: 10px;
+            text-align: left;
+            font-size: 0.85em;
+            color: #495057;
+            border-bottom: 1px solid #dee2e6;
+            position: sticky;
+            top: 0;
+        }
+        
+        .color-info-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f3f5;
+            font-size: 0.9em;
+        }
+        
+        .color-info-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .table-color-cell {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .table-color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+            flex-shrink: 0;
+        }
+        
+        .color-index {
+            font-weight: bold;
+            color: #495057;
+            min-width: 40px;
+        }
+        
+        .bead-code-input {
+            width: 60px;
+            padding: 4px 6px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            font-size: 0.85em;
+        }
+        
+        .bead-count-cell {
+            text-align: center;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .color-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .action-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+        
+        .action-btn.edit {
+            background: #007bff;
+        }
+        
+        .action-btn.toggle {
+            background: #28a745;
+        }
+        
+        .action-btn.toggle.inactive {
+            background: #dc3545;
+        }
+        
+        .color-filter-bar {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            align-items: center;
+        }
+        
+        .filter-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        
+        .filter-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        
+        .filter-btn.active {
+            background: #28a745;
+        }
+        
+        .color-stats-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .color-stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #e9ecef;
+            text-align: center;
+        }
+        
+        .color-stat-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .color-stat-label {
+            font-size: 0.8em;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        
+        .info-panel {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .color-stats-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .color-info-table {
+                font-size: 0.8em;
+            }
+            
+            .color-info-table th,
+            .color-info-table td {
+                padding: 6px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 拼豆图片像素化生成器</h1>
+            <p class="subtitle">上传图片，自定义分辨率，生成拼豆参考图和珠子清单</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="control-panel">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <h3>点击或拖拽上传图片</h3>
+                    <p>支持 JPG、PNG、GIF 格式</p>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                </div>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="pixelSize">像素大小（格子数）</label>
+                        <input type="range" id="pixelSize" min="10" max="200" value="50">
+                        <div class="value-display">
+                            <span>精细</span>
+                            <span id="pixelSizeValue">50 格</span>
+                            <span>粗糙</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="colorCount">发色数（颜色数量）</label>
+                        <input type="range" id="colorCount" min="2" max="64" value="16">
+                        <div class="value-display">
+                            <span>2色</span>
+                            <span id="colorCountValue">16 色</span>
+                            <span>64色</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="gridToggle">显示网格</label>
+                        <input type="checkbox" id="gridToggle" checked>
+                    </div>
+                    
+                    <button id="processBtn">生成像素图</button>
+                    <button id="resetBtn">重置</button>
+                </div>
+                
+                <div class="info-panel">
+                    <h3>💡 使用说明</h3>
+                    <p>1. 上传图片并调整像素大小</p>
+                    <p>2. 调整颜色数量简化图片</p>
+                    <p>3. 查看珠子清单和颜色信息</p>
+                    <p>4. 为颜色指定拼豆色号</p>
+                </div>
+            </div>
+            
+            <div class="preview-area">
+                <div class="canvas-container">
+                    <canvas id="originalCanvas" style="display: none;"></canvas>
+                    <canvas id="pixelCanvas"></canvas>
+                </div>
+                
+                <div class="color-stats-cards" id="colorStatsCards" style="display: none;">
+                    <div class="color-stat-card">
+                        <div class="color-stat-value" id="totalColors">0</div>
+                        <div class="color-stat-label">总颜色数</div>
+                    </div>
+                    <div class="color-stat-card">
+                        <div class="color-stat-value" id="activeColorsCount">0</div>
+                        <div class="color-stat-label">已启用</div>
+                    </div>
+                    <div class="color-stat-card">
+                        <div class="color-stat-value" id="mostUsedCount">0</div>
+                        <div class="color-stat-label">最多用量</div>
+                    </div>
+                    <div class="color-stat-card">
+                        <div class="color-stat-value" id="leastUsedCount">0</div>
+                        <div class="color-stat-label">最少用量</div>
+                    </div>
+                </div>
+                
+                <div class="color-filter-bar" id="colorFilterBar" style="display: none;">
+                    <input type="text" class="filter-input" id="colorSearchInput" placeholder="搜索颜色 (RGB/HEX/色号)">
+                    <select class="filter-input" id="colorSortSelect" style="width: 120px;">
+                        <option value="count-desc">按数量降序</option>
+                        <option value="count-asc">按数量升序</option>
+                        <option value="index-asc">按索引升序</option>
+                        <option value="index-desc">按索引降序</option>
+                    </select>
+                    <button class="filter-btn" id="showAllBtn">显示全部</button>
+                </div>
+                
+                <div class="color-palette" id="colorPalette">
+                    <!-- 颜色块将在这里动态生成 -->
+                </div>
+                
+                <div class="color-info-panel" id="colorInfoPanel" style="display: none;">
+                    <div class="color-info-header" id="colorInfoHeader">
+                        <div class="color-info-title">
+                            🎨 颜色详细信息 (共 <span id="panelColorCount">0</span> 色)
+                        </div>
+                        <div class="toggle-icon" id="toggleIcon">▼</div>
+                    </div>
+                    <div class="color-info-table-container">
+                        <table class="color-info-table" id="colorInfoTable">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th>颜色</th>
+                                    <th>RGB值</th>
+                                    <th>十六进制</th>
+                                    <th>拼豆色号</th>
+                                    <th style="width: 80px;">数量</th>
+                                    <th style="width: 80px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="colorInfoBody">
+                                <!-- 颜色行将在这里动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="export-buttons">
+                    <button id="downloadBtn" style="background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);">
+                        📥 下载图片
+                    </button>
+                    <button id="downloadGridBtn" style="background: linear-gradient(135deg, #2196F3 0%, #0D47A1 100%);">
+                        📋 下载网格图
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bead-report-panel">
+                <div class="bead-report-header">
+                    <h3>📊 珠子计数与颜色管理</h3>
+                    <div class="bead-count">
+                        <span id="reportTitle">总计：<span id="totalCount">0</span>颗</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <input type="text" id="searchColor" placeholder="搜索颜色或色号..." style="width: 100%; padding: 10px; border: 1px solid #dee2e6; border-radius: 5px;">
+                </div>
+                
+                <ul class="bead-list" id="beadList">
+                    <li style="text-align: center; padding: 40px; color: #6c757d;">
+                        请先上传图片并生成像素图
+                    </li>
+                </ul>
+                
+                <button id="exportReportBtn" class="export-report-btn">
+                    📋 导出珠子清单 (CSV)
+                </button>
+                
+                <div class="info-panel">
+                    <h3>💡 使用说明</h3>
+                    <p>1. 点击颜色块可以显示/隐藏该颜色</p>
+                    <p>2. 隐藏的颜色不会计入总数</p>
+                    <p>3. 可以在颜色信息面板中编辑色号</p>
+                    <p>4. 导出清单可用于采购珠子</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const originalCanvas = document.getElementById('originalCanvas');
+        const pixelCanvas = document.getElementById('pixelCanvas');
+        const pixelSizeSlider = document.getElementById('pixelSize');
+        const colorCountSlider = document.getElementById('colorCount');
+        const pixelSizeValue = document.getElementById('pixelSizeValue');
+        const colorCountValue = document.getElementById('colorCountValue');
+        const processBtn = document.getElementById('processBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadGridBtn = document.getElementById('downloadGridBtn');
+        const gridToggle = document.getElementById('gridToggle');
+        const colorPalette = document.getElementById('colorPalette');
+        const beadList = document.getElementById('beadList');
+        const totalCount = document.getElementById('totalCount');
+        const exportReportBtn = document.getElementById('exportReportBtn');
+        const searchColor = document.getElementById('searchColor');
+        const colorStatsCards = document.getElementById('colorStatsCards');
+        const colorFilterBar = document.getElementById('colorFilterBar');
+        const colorInfoPanel = document.getElementById('colorInfoPanel');
+        const colorInfoHeader = document.getElementById('colorInfoHeader');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const colorInfoBody = document.getElementById('colorInfoBody');
+        const panelColorCount = document.getElementById('panelColorCount');
+        const colorSearchInput = document.getElementById('colorSearchInput');
+        const colorSortSelect = document.getElementById('colorSortSelect');
+        const showAllBtn = document.getElementById('showAllBtn');
+        const totalColorsElement = document.getElementById('totalColors');
+        const activeColorsCountElement = document.getElementById('activeColorsCount');
+        const mostUsedCountElement = document.getElementById('mostUsedCount');
+        const leastUsedCountElement = document.getElementById('leastUsedCount');
+
+        // 上下文
+        const origCtx = originalCanvas.getContext('2d');
+        const pixelCtx = pixelCanvas.getContext('2d');
+
+        // 状态
+        let originalImage = null;
+        let pixelatedImage = null;
+        let beadData = [];
+        let colorMapping = {};
+        let activeColorSet = new Set();
+        let colorInfoExpanded = false;
+
+        // 修复拖拽上传事件
+        function setupDragAndDrop() {
+            // 点击上传区域触发文件选择
+            uploadArea.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            // 拖拽事件 - 阻止默认行为
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            // 高亮显示拖拽区域
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight() {
+                uploadArea.classList.add('highlight');
+                uploadArea.style.background = '#f0f2ff';
+                uploadArea.style.borderColor = '#764ba2';
+            }
+
+            function unhighlight() {
+                uploadArea.classList.remove('highlight');
+                uploadArea.style.background = '';
+                uploadArea.style.borderColor = '#667eea';
+            }
+
+            // 处理文件拖放
+            uploadArea.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (file.type.startsWith('image/')) {
+                        loadImage(file);
+                    } else {
+                        alert('请上传图片文件（JPG、PNG、GIF格式）');
+                    }
+                }
+            }
+        }
+
+        // 修复文件选择事件
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                loadImage(e.target.files[0]);
+            }
+        });
+
+        // 滑块值显示
+        pixelSizeSlider.addEventListener('input', () => {
+            pixelSizeValue.textContent = pixelSizeSlider.value + ' 格';
+            if (originalImage) processImage();
+        });
+
+        colorCountSlider.addEventListener('input', () => {
+            colorCountValue.textContent = colorCountSlider.value + ' 色';
+            if (originalImage) processImage();
+        });
+
+        // 加载图片
+        function loadImage(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                alert('请选择有效的图片文件！');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    originalImage = img;
+                    // 设置画布大小
+                    const maxSize = 800;
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > maxSize || height > maxSize) {
+                        if (width > height) {
+                            height = (height * maxSize) / width;
+                            width = maxSize;
+                        } else {
+                            width = (width * maxSize) / height;
+                            height = maxSize;
+                        }
+                    }
+                    
+                    originalCanvas.width = width;
+                    originalCanvas.height = height;
+                    pixelCanvas.width = width;
+                    pixelCanvas.height = height;
+                    
+                    // 绘制原图
+                    origCtx.drawImage(img, 0, 0, width, height);
+                    
+                    // 自动处理
+                    processImage();
+                };
+                img.onerror = function() {
+                    alert('图片加载失败，请选择其他图片！');
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = function() {
+                alert('文件读取失败，请重试！');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 处理图片
+        function processImage() {
+            if (!originalImage) return;
+            
+            const pixelSize = parseInt(pixelSizeSlider.value);
+            const colorCount = parseInt(colorCountSlider.value);
+            
+            // 获取图像数据
+            const imageData = origCtx.getImageData(0, 0, originalCanvas.width, originalCanvas.height);
+            const data = imageData.data;
+            
+            // 计算像素块大小
+            const blockWidth = Math.ceil(originalCanvas.width / pixelSize);
+            const blockHeight = Math.ceil(originalCanvas.height / pixelSize);
+            
+            // 创建临时画布处理
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = pixelSize;
+            tempCanvas.height = Math.ceil(originalCanvas.height / (originalCanvas.width / pixelSize));
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            // 缩小图片到像素大小
+            tempCtx.drawImage(originalImage, 0, 0, tempCanvas.width, tempCanvas.height);
+            let tempImageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+            
+            // 颜色量化（简化颜色数量）
+            const quantizedData = quantizeColors(tempImageData, colorCount);
+            tempCtx.putImageData(quantizedData.imageData, 0, 0);
+            
+            // 放大回原始尺寸
+            pixelCtx.imageSmoothingEnabled = false;
+            pixelCtx.drawImage(tempCanvas, 0, 0, originalCanvas.width, originalCanvas.height);
+            
+            // 添加网格
+            if (gridToggle.checked) {
+                drawGrid(blockWidth, blockHeight);
+            }
+            
+            // 分析珠子数据
+            analyzeBeadData(quantizedData.colorStats);
+            
+            // 显示颜色调色板
+            displayColorPalette(quantizedData.colorStats);
+            
+            // 生成颜色信息表格
+            displayColorInfoTable(quantizedData.colorStats);
+            
+            // 生成珠子清单
+            generateBeadReport();
+            
+            // 更新统计信息
+            updateStats();
+            
+            pixelatedImage = pixelCanvas.toDataURL('image/png');
+            
+            // 显示控制面板
+            colorStatsCards.style.display = 'grid';
+            colorFilterBar.style.display = 'flex';
+            colorInfoPanel.style.display = 'block';
+        }
+
+        // 颜色量化函数
+        function quantizeColors(imageData, maxColors) {
+            const data = imageData.data;
+            const pixels = [];
+            
+            // 收集所有像素颜色
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                pixels.push([r, g, b]);
+            }
+            
+            // K-means 聚类算法简化
+            const colors = kMeansQuantize(pixels, maxColors);
+            
+            // 统计颜色数量
+            const colorStats = new Map();
+            
+            // 应用新的颜色并统计
+            for (let i = 0; i < data.length; i += 4) {
+                const pixel = [data[i], data[i + 1], data[i + 2]];
+                const nearestColor = findNearestColor(pixel, colors);
+                data[i] = nearestColor[0];
+                data[i + 1] = nearestColor[1];
+                data[i + 2] = nearestColor[2];
+                
+                // 统计颜色
+                const colorKey = nearestColor.join(',');
+                colorStats.set(colorKey, (colorStats.get(colorKey) || 0) + 1);
+            }
+            
+            return {
+                imageData: imageData,
+                colorStats: colorStats
+            };
+        }
+
+        // 简单的K-means聚类
+        function kMeansQuantize(pixels, k, maxIterations = 10) {
+            // 随机选择初始中心点
+            let centers = [];
+            for (let i = 0; i < k; i++) {
+                const randomPixel = pixels[Math.floor(Math.random() * pixels.length)];
+                centers.push([...randomPixel]);
+            }
+            
+            for (let iter = 0; iter < maxIterations; iter++) {
+                // 分配像素到最近的中心
+                const clusters = new Array(k).fill().map(() => []);
+                
+                pixels.forEach(pixel => {
+                    let minDist = Infinity;
+                    let closestCenter = 0;
+                    
+                    centers.forEach((center, index) => {
+                        const dist = colorDistance(pixel, center);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closestCenter = index;
+                        }
+                    });
+                    
+                    clusters[closestCenter].push(pixel);
+                });
+                
+                // 重新计算中心点
+                const newCenters = [];
+                clusters.forEach(cluster => {
+                    if (cluster.length === 0) {
+                        newCenters.push([Math.random() * 255, Math.random() * 255, Math.random() * 255]);
+                        return;
+                    }
+                    
+                    const sum = cluster.reduce((acc, pixel) => {
+                        return [acc[0] + pixel[0], acc[1] + pixel[1], acc[2] + pixel[2]];
+                    }, [0, 0, 0]);
+                    
+                    newCenters.push([
+                        Math.round(sum[0] / cluster.length),
+                        Math.round(sum[1] / cluster.length),
+                        Math.round(sum[2] / cluster.length)
+                    ]);
+                });
+                
+                centers = newCenters;
+            }
+            
+            return centers;
+        }
+
+        // 颜色距离计算
+        function colorDistance(c1, c2) {
+            return Math.sqrt(
+                Math.pow(c1[0] - c2[0], 2) +
+                Math.pow(c1[1] - c2[1], 2) +
+                Math.pow(c1[2] - c2[2], 2)
+            );
+        }
+
+        // 查找最近的颜色
+        function findNearestColor(pixel, colors) {
+            let minDist = Infinity;
+            let nearestColor = colors[0];
+            
+            colors.forEach(color => {
+                const dist = colorDistance(pixel, color);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearestColor = color;
+                }
+            });
+            
+            return nearestColor;
+        }
+
+        // 绘制网格
+        function drawGrid(blockWidth, blockHeight) {
+            pixelCtx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+            pixelCtx.lineWidth = 1;
+            
+            // 垂直线
+            for (let x = 0; x <= originalCanvas.width; x += blockWidth) {
+                pixelCtx.beginPath();
+                pixelCtx.moveTo(x, 0);
+                pixelCtx.lineTo(x, originalCanvas.height);
+                pixelCtx.stroke();
+            }
+            
+            // 水平线
+            for (let y = 0; y <= originalCanvas.height; y += blockHeight) {
+                pixelCtx.beginPath();
+                pixelCtx.moveTo(0, y);
+                pixelCtx.lineTo(originalCanvas.width, y);
+                pixelCtx.stroke();
+            }
+        }
+
+        // 分析珠子数据
+        function analyzeBeadData(colorStats) {
+            beadData = [];
+            activeColorSet.clear();
+            
+            // 转换颜色统计数据为数组并排序
+            const colorArray = Array.from(colorStats.entries())
+                .sort((a, b) => b[1] - a[1]);
+            
+            colorArray.forEach(([colorStr, count], index) => {
+                const [r, g, b] = colorStr.split(',').map(Number);
+                const hexColor = rgbToHex(r, g, b);
+                
+                // 获取对应的色号（如果已映射）
+                const beadCode = colorMapping[colorStr] || '';
+                
+                beadData.push({
+                    color: colorStr,
+                    rgb: { r, g, b },
+                    hex: hexColor,
+                    beadCode: beadCode,
+                    count: count,
+                    active: true,
+                    index: index
+                });
+                
+                // 默认激活所有颜色
+                activeColorSet.add(colorStr);
+            });
+        }
+
+        // RGB转十六进制
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+        }
+
+        // 显示颜色调色板
+        function displayColorPalette(colorStats) {
+            colorPalette.innerHTML = '';
+            
+            // 按数量排序
+            const sortedColors = Array.from(colorStats.entries())
+                .sort((a, b) => b[1] - a[1]);
+            
+            sortedColors.forEach(([colorStr, count], index) => {
+                const colorBox = document.createElement('div');
+                colorBox.className = 'color-box';
+                colorBox.dataset.index = index;
+                colorBox.dataset.color = colorStr;
+                
+                if (activeColorSet.has(colorStr)) {
+                    colorBox.classList.add('selected');
+                }
+                
+                colorBox.style.backgroundColor = `rgb(${colorStr})`;
+                
+                // 添加索引徽章
+                const indexBadge = document.createElement('div');
+                indexBadge.className = 'color-index-badge';
+                indexBadge.textContent = index + 1;
+                colorBox.appendChild(indexBadge);
+                
+                // 点击切换激活状态
+                colorBox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const colorStr = e.currentTarget.dataset.color;
+                    toggleColorActive(colorStr);
+                });
+                
+                // 悬停提示
+                colorBox.title = `颜色 ${index + 1}\nRGB: ${colorStr}\n数量: ${count}颗`;
+                
+                colorPalette.appendChild(colorBox);
+            });
+        }
+
+        // 显示颜色信息表格
+        function displayColorInfoTable(colorStats) {
+            colorInfoBody.innerHTML = '';
+            
+            // 按数量排序
+            const sortedColors = Array.from(colorStats.entries())
+                .sort((a, b) => b[1] - a[1]);
+            
+            panelColorCount.textContent = sortedColors.length;
+            totalColorsElement.textContent = sortedColors.length;
+            
+            sortedColors.forEach(([colorStr, count], index) => {
+                const [r, g, b] = colorStr.split(',').map(Number);
+                const hexColor = rgbToHex(r, g, b);
+                const isActive = activeColorSet.has(colorStr);
+                const beadCode = colorMapping[colorStr] || '';
+                
+                const row = document.createElement('tr');
+                row.dataset.color = colorStr;
+                row.dataset.index = index;
+                
+                row.innerHTML = `
+                    <td class="color-index">${index + 1}</td>
+                    <td>
+                        <div class="table-color-cell">
+                            <div class="table-color-box" style="background-color: rgb(${colorStr});"></div>
+                            <span>颜色 ${index + 1}</span>
+                        </div>
+                    </td>
+                    <td>${r}, ${g}, ${b}</td>
+                    <td>${hexColor}</td>
+                    <td>
+                        <input type="text" 
+                               class="bead-code-input" 
+                               value="${beadCode}" 
+                               placeholder="如: D16"
+                               data-color="${colorStr}">
+                    </td>
+                    <td class="bead-count-cell">${count}</td>
+                    <td>
+                        <div class="color-actions">
+                            <button class="action-btn toggle ${isActive ? '' : 'inactive'}" 
+                                    data-color="${colorStr}">
+                                ${isActive ? '启用' : '禁用'}
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                colorInfoBody.appendChild(row);
+            });
+            
+            // 添加事件监听器
+            addColorTableEventListeners();
+            updateColorStats();
+        }
+
+        // 添加颜色表格事件监听器
+        function addColorTableEventListeners() {
+            // 色号输入框事件
+            const codeInputs = document.querySelectorAll('.bead-code-input');
+            codeInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    const colorStr = this.dataset.color;
+                    updateBeadCode(colorStr, this.value);
+                });
+            });
+            
+            // 切换按钮事件
+            const toggleBtns = document.querySelectorAll('.action-btn.toggle');
+            toggleBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const colorStr = this.dataset.color;
+                    toggleColorActive(colorStr);
+                });
+            });
+        }
+
+        // 切换颜色激活状态
+        function toggleColorActive(colorStr) {
+            if (activeColorSet.has(colorStr)) {
+                activeColorSet.delete(colorStr);
+            } else {
+                activeColorSet.add(colorStr);
+            }
+            
+            // 更新UI
+            updateColorUI(colorStr);
+            generateBeadReport();
+            updateColorStats();
+        }
+
+        // 更新颜色UI
+        function updateColorUI(colorStr) {
+            const isActive = activeColorSet.has(colorStr);
+            
+            // 更新颜色块
+            const colorBox = document.querySelector(`.color-box[data-color="${colorStr}"]`);
+            if (colorBox) {
+                if (isActive) {
+                    colorBox.classList.add('selected');
+                } else {
+                    colorBox.classList.remove('selected');
+                }
+            }
+            
+            // 更新表格行中的按钮
+            const toggleBtn = document.querySelector(`.action-btn.toggle[data-color="${colorStr}"]`);
+            if (toggleBtn) {
+                toggleBtn.textContent = isActive ? '启用' : '禁用';
+                toggleBtn.classList.toggle('inactive', !isActive);
+            }
+        }
+
+        // 更新拼豆色号
+        function updateBeadCode(colorStr, code) {
+            colorMapping[colorStr] = code.trim();
+            
+            // 更新beadData
+            const beadItem = beadData.find(item => item.color === colorStr);
+            if (beadItem) {
+                beadItem.beadCode = code.trim();
+            }
+            
+            // 更新珠子清单
+            generateBeadReport();
+            
+            // 高亮显示更新
+            const input = document.querySelector(`.bead-code-input[data-color="${colorStr}"]`);
+            if (input) {
+                input.style.backgroundColor = '#e8f5e8';
+                setTimeout(() => {
+                    input.style.backgroundColor = '';
+                }, 1000);
+            }
+        }
+
+        // 生成珠子清单报告
+        function generateBeadReport() {
+            beadList.innerHTML = '';
+            
+            let total = 0;
+            
+            // 过滤搜索条件
+            const searchTerm = searchColor.value.toLowerCase();
+            
+            // 按数量排序
+            const sortedBeadData = [...beadData].sort((a, b) => b.count - a.count);
+            
+            sortedBeadData.forEach((item) => {
+                const isActive = activeColorSet.has(item.color);
+                if (!isActive) return;
+                
+                // 检查搜索条件
+                const matchesSearch = 
+                    item.beadCode.toLowerCase().includes(searchTerm) ||
+                    item.color.toLowerCase().includes(searchTerm) ||
+                    item.hex.toLowerCase().includes(searchTerm) ||
+                    (item.index + 1).toString().includes(searchTerm);
+                
+                if (searchTerm && !matchesSearch) return;
+                
+                if (isActive) {
+                    total += item.count;
+                }
+                
+                const li = document.createElement('li');
+                li.className = `bead-item`;
+                
+                li.innerHTML = `
+                    <div class="bead-color" style="background-color: rgb(${item.color});"></div>
+                    <div class="bead-info">
+                        <div class="bead-code">${item.beadCode || `颜色${item.index + 1}`}</div>
+                        <div style="font-size: 0.85em; color: #6c757d;">RGB(${item.color}) ${item.hex}</div>
+                    </div>
+                    <div class="bead-count-number">${item.count} 颗</div>
+                    <div class="bead-actions">
+                        <button class="toggle-btn ${isActive ? 'active' : 'inactive'}" 
+                                onclick="toggleColorActive('${item.color}')">
+                            ${isActive ? '启用' : '禁用'}
+                        </button>
+                    </div>
+                `;
+                
+                beadList.appendChild(li);
+            });
+            
+            if (beadList.children.length === 0) {
+                const li = document.createElement('li');
+                li.style.textAlign = 'center';
+                li.style.padding = '40px';
+                li.style.color = '#6c757d';
+                li.textContent = searchTerm ? '没有找到匹配的颜色' : '没有启用的颜色';
+                beadList.appendChild(li);
+            }
+            
+            totalCount.textContent = total;
+        }
+
+        // 更新颜色统计
+        function updateColorStats() {
+            const activeColorsCount = Array.from(activeColorSet).size;
+            const counts = beadData.map(item => item.count);
+            const mostUsed = counts.length > 0 ? Math.max(...counts) : 0;
+            const leastUsed = counts.length > 0 ? Math.min(...counts) : 0;
+            
+            activeColorsCountElement.textContent = activeColorsCount;
+            mostUsedCountElement.textContent = mostUsed;
+            leastUsedCountElement.textContent = leastUsed;
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            // 这里可以添加其他统计信息的更新
+        }
+
+        // 导出珠子清单为CSV
+        function exportBeadReport() {
+            const activeBeads = beadData.filter(item => activeColorSet.has(item.color))
+                .sort((a, b) => b.count - a.count);
+            
+            let csv = '序号,拼豆色号,颜色(RGB),十六进制,数量,状态\n';
+            
+            activeBeads.forEach((item, index) => {
+                csv += `${index + 1},"${item.beadCode || ''}","${item.color}","${item.hex}",${item.count},"启用"\n`;
+            });
+            
+            // 添加总计
+            const total = activeBeads.reduce((sum, item) => sum + item.count, 0);
+            csv += `\n总计,"","","",${total},""\n`;
+            
+            // 创建下载链接
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `拼豆清单_${new Date().toLocaleDateString().replace(/\//g, '-')}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 下载图片
+        function downloadImage(withGrid = false) {
+            if (!pixelatedImage) return;
+            
+            const link = document.createElement('a');
+            link.download = `拼豆像素图_${Date.now()}.png`;
+            
+            if (withGrid) {
+                // 创建带网格的版本
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = pixelCanvas.width;
+                tempCanvas.height = pixelCanvas.height;
+                const tempCtx = tempCanvas.getContext('2d');
+                
+                // 绘制像素化图片
+                const img = new Image();
+                img.onload = function() {
+                    tempCtx.drawImage(img, 0, 0);
+                    
+                    // 添加更明显的网格
+                    const pixelSize = parseInt(pixelSizeSlider.value);
+                    const blockWidth = Math.ceil(originalCanvas.width / pixelSize);
+                    const blockHeight = Math.ceil(originalCanvas.height / pixelSize);
+                    
+                    tempCtx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+                    tempCtx.lineWidth = 1;
+                    
+                    for (let x = 0; x <= tempCanvas.width; x += blockWidth) {
+                        tempCtx.beginPath();
+                        tempCtx.moveTo(x, 0);
+                        tempCtx.lineTo(x, tempCanvas.height);
+                        tempCtx.stroke();
+                    }
+                    
+                    for (let y = 0; y <= tempCanvas.height; y += blockHeight) {
+                        tempCtx.beginPath();
+                        tempCtx.moveTo(0, y);
+                        tempCtx.lineTo(tempCanvas.width, y);
+                        tempCtx.stroke();
+                    }
+                    
+                    link.href = tempCanvas.toDataURL('image/png');
+                    link.click();
+                };
+                img.src = pixelatedImage;
+            } else {
+                link.href = pixelatedImage;
+                link.click();
+            }
+        }
+
+        // 切换颜色信息面板展开/折叠
+        colorInfoHeader.addEventListener('click', function() {
+            const panel = this.parentElement;
+            const tableContainer = panel.querySelector('.color-info-table-container');
+            
+            colorInfoExpanded = !colorInfoExpanded;
+            
+            if (colorInfoExpanded) {
+                tableContainer.style.maxHeight = '300px';
+                toggleIcon.textContent = '▲';
+            } else {
+                tableContainer.style.maxHeight = '0';
+                toggleIcon.textContent = '▼';
+            }
+        });
+
+        // 搜索颜色
+        colorSearchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase().trim();
+            const rows = document.querySelectorAll('#colorInfoBody tr');
+            
+            rows.forEach(row => {
+                const colorStr = row.dataset.color.toLowerCase();
+                const index = parseInt(row.dataset.index) + 1;
+                const beadCode = colorMapping[row.dataset.color] || '';
+                
+                const matches = 
+                    colorStr.includes(searchTerm) ||
+                    beadCode.toLowerCase().includes(searchTerm) ||
+                    index.toString().includes(searchTerm);
+                
+                row.style.display = matches ? '' : 'none';
+            });
+        });
+
+        // 排序颜色
+        colorSortSelect.addEventListener('change', function(e) {
+            const sortBy = e.target.value;
+            
+            let sortedBeadData = [...beadData];
+            
+            switch(sortBy) {
+                case 'count-desc':
+                    sortedBeadData.sort((a, b) => b.count - a.count);
+                    break;
+                case 'count-asc':
+                    sortedBeadData.sort((a, b) => a.count - b.count);
+                    break;
+                case 'index-asc':
+                    sortedBeadData.sort((a, b) => a.index - b.index);
+                    break;
+                case 'index-desc':
+                    sortedBeadData.sort((a, b) => b.index - a.index);
+                    break;
+            }
+            
+            // 重新生成颜色信息表格
+            const colorStats = new Map(sortedBeadData.map(item => [item.color, item.count]));
+            displayColorInfoTable(colorStats);
+        });
+
+        // 显示全部颜色
+        showAllBtn.addEventListener('click', function() {
+            const rows = document.querySelectorAll('#colorInfoBody tr');
+            rows.forEach(row => {
+                row.style.display = '';
+            });
+            colorSearchInput.value = '';
+        });
+
+        // 事件监听
+        processBtn.addEventListener('click', processImage);
+        resetBtn.addEventListener('click', () => {
+            if (originalImage) {
+                pixelCtx.drawImage(originalImage, 0, 0, originalCanvas.width, originalCanvas.height);
+                beadList.innerHTML = '<li style="text-align: center; padding: 40px; color: #6c757d;">请先上传图片并生成像素图</li>';
+                colorStatsCards.style.display = 'none';
+                colorFilterBar.style.display = 'none';
+                colorInfoPanel.style.display = 'none';
+                colorPalette.innerHTML = '';
+            }
+        });
+        downloadBtn.addEventListener('click', () => downloadImage(false));
+        downloadGridBtn.addEventListener('click', () => downloadImage(true));
+        gridToggle.addEventListener('change', processImage);
+        searchColor.addEventListener('input', generateBeadReport);
+        exportReportBtn.addEventListener('click', exportBeadReport);
+
+        // 初始化显示
+        pixelCtx.fillStyle = '#f0f0f0';
+        pixelCtx.fillRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+        pixelCtx.fillStyle = '#666';
+        pixelCtx.font = '20px Arial';
+        pixelCtx.textAlign = 'center';
+        pixelCtx.fillText('请上传图片开始处理', pixelCanvas.width / 2, pixelCanvas.height / 2);
+
+        // 初始化拖拽上传功能
+        setupDragAndDrop();
+    </script>
+</body>
+</html>
